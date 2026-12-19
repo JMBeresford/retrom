@@ -301,6 +301,125 @@ message ArtworkType {
   string checksum = 6;
 }
 
+message AwardCategoryResult {
+  repeated AwardCategory awardcategories = 1;
+}
+
+message AwardCategory {
+  uint64 id = 1;
+  AwardCeremony award_ceremony = 2;
+  AwardCategoryType award_category_type = 3;
+  AwardCategoryIcon award_category_icon = 4;
+  string name = 5;
+  AwardCategoryVotingTypeEnum voting_type = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+  string checksum = 9;
+  repeated AwardEntry award_entries = 10;
+}
+
+enum AwardCategoryVotingTypeEnum {
+  AWARDCATEGORY_VOTING_TYPE_NULL = 0;
+  JURY = 1;
+  PUBLIC = 2;
+  JURY_AND_PUBLIC = 3;
+}
+
+message AwardCategoryIconResult {
+  repeated AwardCategoryIcon awardcategoryicons = 1;
+}
+
+message AwardCategoryIcon {
+  uint64 id = 1;
+  AwardCategory award_category = 2;
+  bool alpha_channel = 3;
+  bool animated = 4;
+  int32 height = 5;
+  string image_id = 6;
+  string url = 7;
+  int32 width = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  string checksum = 11;
+}
+
+message AwardCategoryTypeResult {
+  repeated AwardCategoryType awardcategorytypes = 1;
+}
+
+message AwardCategoryType {
+  uint64 id = 1;
+  string name = 2;
+  string description = 3;
+  string slug = 4;
+  AwardCategoryTypeIcon award_category_type_icon = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+  string checksum = 8;
+  repeated AwardCategory award_categories = 9;
+}
+
+message AwardCategoryTypeIconResult {
+  repeated AwardCategoryTypeIcon awardcategorytypeicons = 1;
+}
+
+message AwardCategoryTypeIcon {
+  uint64 id = 1;
+  AwardCategoryType award_category_type = 2;
+  bool alpha_channel = 3;
+  bool animated = 4;
+  int32 height = 5;
+  string image_id = 6;
+  string url = 7;
+  int32 width = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  string checksum = 11;
+}
+
+message AwardCeremonyResult {
+  repeated AwardCeremony awardceremonies = 1;
+}
+
+message AwardCeremony {
+  uint64 id = 1;
+  Event event = 2;
+  AwardSeries award_series = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp updated_at = 5;
+  string checksum = 6;
+  repeated AwardCategory award_categories = 7;
+}
+
+message AwardEntryResult {
+  repeated AwardEntry awardentries = 1;
+}
+
+message AwardEntry {
+  uint64 id = 1;
+  AwardCategory award_category = 2;
+  Game game = 3;
+  bool winner = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+  string checksum = 7;
+}
+
+message AwardSeriesResult {
+  repeated AwardSeries awardseries = 1;
+}
+
+message AwardSeries {
+  uint64 id = 1;
+  string name = 2;
+  string description = 3;
+  string slug = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+  string checksum = 7;
+  repeated AwardCeremony award_ceremonies = 8;
+}
+
 message CharacterResult {
   repeated Character characters = 1;
 }
@@ -697,6 +816,7 @@ message Event {
   google.protobuf.Timestamp created_at = 13;
   google.protobuf.Timestamp updated_at = 14;
   string checksum = 15;
+  AwardCeremony award_ceremony = 16;
 }
 
 message EventLogoResult {
@@ -876,6 +996,7 @@ message Game {
   GameStatus game_status = 59;
   GameType game_type = 60;
   repeated Executable executables = 61;
+  repeated AwardEntry award_entries = 62;
 }
 
 enum GameCategoryEnum {
