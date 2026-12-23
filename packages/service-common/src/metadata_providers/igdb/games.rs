@@ -121,6 +121,41 @@ impl IGDBProvider {
     }
 }
 
+/// Removes anything in brackets, e.g. the `(U) [!]` tags of GoodTools dumps, along with
+/// everything after a bracket that is never closed. A name that is nothing but tags is kept.
+fn strip_tags(name: &str) -> String {
+    let mut expected_closers = Vec::new();
+    let mut stripped = String::new();
+
+    for c in name.chars() {
+        match c {
+            '(' => expected_closers.push(')'),
+            '[' => expected_closers.push(']'),
+            '{' => expected_closers.push('}'),
+            _ if expected_closers.is_empty() => stripped.push(c),
+            _ => {
+                if let Some(idx) = expected_closers.iter().rposition(|closer| *closer == c) {
+                    expected_closers.truncate(idx);
+                }
+            }
+        }
+    }
+
+    match stripped.trim() {
+        "" => name.trim().to_string(),
+        stripped => stripped.to_string(),
+    }
+}
+
+/// Strips tags from a file name, then replaces separators and coalesces spaces.
+fn normalize_name(name: &str) -> String {
+    strip_tags(name)
+        .replace([':', '-', '_', '.'], " ")
+        .split_whitespace()
+        .collect::<Vec<&str>>()
+        .join(" ")
+}
+
 impl GameMetadataProvider<IgdbGameSearchQuery> for IGDBProvider {
     #[instrument(level = Level::DEBUG, skip_all, fields(name = game.path))]
     async fn get_game_metadata(
@@ -130,40 +165,12 @@ impl GameMetadataProvider<IgdbGameSearchQuery> for IGDBProvider {
     ) -> Option<NewGameMetadata> {
         let naive_name = game.path.split('/').next_back().unwrap_or(&game.path);
         let path = PathBuf::from_str(&game.path).unwrap();
-        let mut name = path
+        let name = path
             .file_stem()
             .and_then(|stem| stem.to_str())
-            .unwrap_or(naive_name)
-            .to_string();
+            .unwrap_or(naive_name);
 
-        // normalize name, remove anything in braces and coallesce spaces
-        while let Some(begin) = name.find('(') {
-            let end = name.find(')').unwrap_or(name.len() - 1);
-
-            name.replace_range(begin..=end, "");
-        }
-
-        while let Some(begin) = name.find('[') {
-            let end = name.find(']').unwrap_or(name.len() - 1);
-
-            name.replace_range(begin..=end, "");
-        }
-
-        while let Some(begin) = name.find('{') {
-            let end = name.find('}').unwrap_or(name.len() - 1);
-
-            name.replace_range(begin..=end, "");
-        }
-
-        name = name
-            .chars()
-            .map(|c| match c {
-                ':' | '-' | '_' | '.' => ' ',
-                _ => c,
-            })
-            .collect();
-
-        name = name.split_whitespace().collect::<Vec<&str>>().join(" ");
+        let name = normalize_name(name);
         let name = name.as_str();
 
         let search = deunicode(name);
@@ -254,7 +261,9 @@ impl GameMetadataProvider<IgdbGameSearchQuery> for IGDBProvider {
 
         let query = GetIgdbSearchRequest {
             fields,
-            search: query.search,
+            search: query.search.map(|search| IgdbSearch {
+                value: strip_tags(&search.value),
+            }),
             pagination: None,
             search_type: IgdbSearchType::Game.into(),
             filters: IgdbFilters { filters }.into(),
@@ -269,6 +278,51 @@ impl GameMetadataProvider<IgdbGameSearchQuery> for IGDBProvider {
             _ => {
                 vec![]
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_strip_tags() {
+        for (name, expected) in [
+            ("Super Mario World (U) [!]", "Super Mario World"),
+            ("Sonic The Hedgehog (W) (REV01) [b1]", "Sonic The Hedgehog"),
+            ("Spider-Man: Pokémon {tag}", "Spider-Man: Pokémon"),
+            ("Tetris (U [!]) (a (b) c)", "Tetris"),
+            ("Tetris (a[b) 2", "Tetris  2"),
+            // stray closing brackets
+            ("Foo) Bar (U)", "Foo) Bar"),
+            ("Foo)(U)", "Foo)"),
+            // unclosed bracket
+            ("Pokémon (U", "Pokémon"),
+            // nothing left to search for
+            (" (U) [!] ", "(U) [!]"),
+            ("", ""),
+        ] {
+            let stripped = strip_tags(name);
+            assert_eq!(stripped, expected);
+            assert_eq!(strip_tags(&stripped), expected);
+        }
+    }
+
+    #[test]
+    fn test_normalize_name() {
+        for (name, expected) in [
+            ("Super Mario World", "Super Mario World"),
+            (
+                "Zelda_II - The.Adventure: of (U) [!] Link",
+                "Zelda II The Adventure of Link",
+            ),
+            ("[a-b]", "[a b]"),
+        ] {
+            let normalized = normalize_name(name);
+            assert_eq!(normalized, expected);
+            // the result is stripped again when it is searched for
+            assert_eq!(strip_tags(&normalized), expected);
         }
     }
 }
