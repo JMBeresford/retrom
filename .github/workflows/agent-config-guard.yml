@@ -1,0 +1,30 @@
+name: Agent Config Guard
+
+on:
+  pull_request:
+    paths:
+      - '.mcp.json'
+      - 'mcp.json'
+      - '.cursor/**'
+      - '.claude/**'
+      - '.codex/**'
+      - '.vscode/mcp.json'
+      - '.rulesync/**'
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - '.cursorrules'
+      - '.github/workflows/agent-config-guard.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  agent-config-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - name: Scan AI coding agent configs
+        uses: vovanmix-oss/agent-config-guard@8cf5035e38553d32e12a6f720b2a49f7e9fe479a # v0.1.2
+        with:
+          path: '.'
+          fail-on: 'warning'
