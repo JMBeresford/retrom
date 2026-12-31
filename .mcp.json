@@ -2,14 +2,16 @@
   "mcpServers": {
     "nx-mcp": {
       "args": [
-        "nx-mcp@latest"
+        "-y",
+        "nx-mcp@0.25.5"
       ],
       "command": "npx",
       "type": "stdio"
     },
     "shadcn": {
       "args": [
-        "shadcn@latest",
+        "-y",
+        "shadcn@4.24.1",
         "mcp"
       ],
       "command": "npx",
